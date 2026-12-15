@@ -1,0 +1,33 @@
+# Hourly job: compares live endpoints / Model Provider Services against
+# config/approvals.yml and overwrites unapproved_objects. Runs on serverless.
+resources:
+  jobs:
+    ai_deployment_monitor:
+      name: AI Deployment Monitor - Unapproved Endpoints
+      description: >
+        Flags Model Serving endpoints and Model Provider Services that are not in
+        config/approvals.yml. Results: ${var.catalog}.${var.schema}.unapproved_objects.
+      max_concurrent_runs: 1
+      timeout_seconds: 3600
+
+      schedule:
+        quartz_cron_expression: "0 0 * * * ?"  # every hour, on the hour
+        timezone_id: UTC
+        # pause_status is left unset: active in prod, auto-paused in dev (development mode)
+
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: approvals_path
+          default: ${workspace.file_path}/config/approvals.yml
+
+      tasks:
+        - task_key: monitor
+          notebook_task:
+            notebook_path: ../src/monitor_unapproved.ipynb

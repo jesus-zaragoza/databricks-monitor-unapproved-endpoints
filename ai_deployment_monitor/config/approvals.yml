@@ -1,0 +1,32 @@
+# Approved AI deployments for this workspace.
+#
+# Anything that exists in the workspace but is NOT listed here (and not excluded)
+# is written to <catalog>.<schema>.unapproved_objects and triggers the alert.
+#
+# How to approve something:
+#   1. Add an entry below.
+#   2. Open a pull request; a reviewer approves and merges it.
+#   3. Run `databricks bundle deploy -t <target>` (manually or from CI).
+#   4. The next monitor run picks up the change.
+# To revoke an approval, remove the entry and redeploy.
+# Changes take effect only after a deploy.
+
+# Model Serving endpoints, matched on the exact endpoint name.
+approved_endpoints:
+  # - endpoint_name: churn-model-prod
+  #   owner: data-science@example.com
+  #   approved_by: jane.doe@example.com
+  #   notes: Ticket GOV-123
+
+# Unity Catalog Model Provider Services, matched on the full name
+# <catalog>.<schema>.<service_name>.
+approved_provider_services:
+  # - full_name: main.ai_services.openai_gpt
+  #   owner: platform-team@example.com
+  #   approved_by: jane.doe@example.com
+  #   notes: Ticket GOV-124
+
+# Endpoint name patterns (shell-style wildcards) that are never flagged,
+# e.g. Databricks-managed foundation model endpoints.
+exclude_endpoint_patterns:
+  - "databricks-*"

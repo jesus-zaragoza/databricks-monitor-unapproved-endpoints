@@ -1,0 +1,55 @@
+# This is a Declarative Automation Bundle definition for ai_deployment_monitor.
+# See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+bundle:
+  name: ai_deployment_monitor
+
+include:
+  - resources/*.yml
+
+# Approvals live in config/approvals.yml. It is deployed with the bundle files
+# and read by the monitor job on every run (no approval tables).
+
+variables:
+  catalog:
+    description: Catalog that holds the monitor schema and the unapproved_objects table.
+  schema:
+    description: Schema for the unapproved_objects table (created if missing).
+    default: ai_monitor
+  warehouse_id:
+    description: SQL warehouse ID the alert runs on.
+  notification_email:
+    description: Email that receives the alert and job-failure notifications.
+  service_principal_application_id:
+    description: Application ID of the service principal the prod job runs as.
+    default: ""
+
+targets:
+  dev:
+    # Development copy: resources are prefixed with '[dev <user>]' and
+    # schedules are paused by default.
+    # Set catalog and warehouse_id with --var, BUNDLE_VAR_<name> environment
+    # variables, or .databricks/bundle/dev/variable-overrides.json (git-ignored).
+    mode: development
+    default: true
+    # workspace:
+    #   host: https://<your-workspace>.cloud.databricks.com
+    variables:
+      notification_email: ${workspace.current_user.userName}
+
+  prod:
+    # The customer must set catalog, warehouse_id, notification_email and
+    # service_principal_application_id (e.g. with --var or in this block).
+    mode: production
+    workspace:
+      # host: https://<customer-workspace>.cloud.databricks.com
+      # Deploy into the deployer's own folder (ideally the service principal, from CI),
+      # not /Workspace/Shared: anyone who can edit the deployed approvals.yml could
+      # otherwise approve their own endpoints.
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    # Deploy as this service principal (e.g. from CI) so the job identity owns
+    # the deployed files and can read approvals.yml.
+    run_as:
+      service_principal_name: ${var.service_principal_application_id}
+    permissions:
+      - service_principal_name: ${var.service_principal_application_id}
+        level: CAN_MANAGE
